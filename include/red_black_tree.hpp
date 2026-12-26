@@ -6,7 +6,6 @@
 #include <cstddef>
 #include "tree_traverse.hpp"
 #include <iterator> //使用迭代器标签，便于使用标准方法操作迭代器
-#include <type_traits>
 
 namespace gyx
 {
@@ -838,7 +837,7 @@ namespace gyx
             return iterator(last.ptr, this);
         }
 
-        template <typename K, typename std::enable_if<!std::is_same<K, const_iterator>::value && !std::is_same<K, iterator>::value, int>::type = 0>
+        template <typename K, typename = enable_if_t<!is_same_v<K, const_iterator> && !is_same_v<K, iterator>>>
         size_type erase(const K &v) // 按值删除，返回删掉的个数(0/1)
         {
             return erase_val(v);
