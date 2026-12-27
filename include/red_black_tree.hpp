@@ -524,7 +524,7 @@ namespace gyx
                 {
                     prev = prev->right_;
                 }
-                swap(pos->is_red, prev->is_red);
+                gyx::swap(pos->is_red, prev->is_red);
                 if (pos->left_ == prev) // 前驱是待删节点的左孩子，特判
                 {
                     prev->father_ = pos->father_;
@@ -556,9 +556,9 @@ namespace gyx
                 }
                 else
                 {
-                    swap(pos->father_, prev->father_);
-                    swap(pos->left_, prev->left_);
-                    swap(pos->right_, prev->right_);
+                    gyx::swap(pos->father_, prev->father_);
+                    gyx::swap(pos->left_, prev->left_);
+                    gyx::swap(pos->right_, prev->right_);
                     if (prev->father_ == nil)
                     {
                         root = prev;
@@ -901,23 +901,23 @@ namespace gyx
         red_black_tree(red_black_tree &&other) : red_black_tree(other.cmp) /*移动后原迭代器失效*/
         {
             // 先利用对方比较器构造空树，再和对方交换结构字段
-            swap(nil, other.nil);
-            swap(root, other.root);
-            swap(min_, other.min_);
-            swap(max_, other.max_);
-            swap(size_, other.size_);
+            gyx::swap(nil, other.nil);
+            gyx::swap(root, other.root);
+            gyx::swap(min_, other.min_);
+            gyx::swap(max_, other.max_);
+            gyx::swap(size_, other.size_);
         }
 
         red_black_tree &operator=(red_black_tree &&other) /*移动后原迭代器失效*/
         {
             if (this != &other)
             {
-                swap(nil, other.nil);
-                swap(root, other.root);
-                swap(min_, other.min_);
-                swap(max_, other.max_);
-                swap(size_, other.size_);
-                swap(cmp, other.cmp);
+                gyx::swap(nil, other.nil);
+                gyx::swap(root, other.root);
+                gyx::swap(min_, other.min_);
+                gyx::swap(max_, other.max_);
+                gyx::swap(size_, other.size_);
+                gyx::swap(cmp, other.cmp);
             }
             return *this;
         }
