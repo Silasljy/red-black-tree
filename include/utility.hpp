@@ -33,9 +33,9 @@ namespace gyx
     template <typename T>
     void swap(T &a, T &b)
     {
-        T tmp = move(a);
-        a = move(b);
-        b = move(tmp);
+        T tmp = gyx::move(a);
+        a = gyx::move(b);
+        b = gyx::move(tmp);
     }
 
     template <typename T = void>

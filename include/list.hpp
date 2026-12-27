@@ -22,7 +22,7 @@ namespace gyx
         T data_;
 
         list_node(const T &data, list_base_node *next = nullptr, list_base_node *prev = nullptr) : list_base_node(next, prev), data_(data) {}
-        list_node(T &&data, list_base_node *next = nullptr, list_base_node *prev = nullptr) : list_base_node(next, prev), data_(move(data)) {}
+        list_node(T &&data, list_base_node *next = nullptr, list_base_node *prev = nullptr) : list_base_node(next, prev), data_(gyx::move(data)) {}
         template <typename... Args>
         list_node(list_base_node *next, list_base_node *prev, Args &&...args) : list_base_node(next, prev), data_(std::forward<Args>(args)...) {}
         ~list_node() {}
@@ -320,7 +320,7 @@ namespace gyx
         iterator insert(iterator pos, T &&val)
         {
             list_base_node *p = pos.pnode_;
-            list_node<T> *new_node = new list_node<T>(move(val), p, p->prev_);
+            list_node<T> *new_node = new list_node<T>(gyx::move(val), p, p->prev_);
             p->prev_->next_ = new_node;
             p->prev_ = new_node;
             size_++;
@@ -383,13 +383,13 @@ namespace gyx
 
         /*---头尾操作---*/
         void push_back(const T &val) { insert(end(), val); }
-        void push_back(T &&val) { insert(end(), move(val)); }
+        void push_back(T &&val) { insert(end(), gyx::move(val)); }
 
         template <typename... Args>
         void emplace_back(Args &&...args) { emplace(end(), std::forward<Args>(args)...); }
 
         void push_front(const T &val) { insert(begin(), val); }
-        void push_front(T &&val) { insert(begin(), move(val)); }
+        void push_front(T &&val) { insert(begin(), gyx::move(val)); }
 
         template <typename... Args>
         void emplace_front(Args &&...args) { emplace(begin(), std::forward<Args>(args)...); }

@@ -30,7 +30,7 @@ namespace gyx
         pair(X &&x, Y &&y) : first(std::forward<X>(x)), second(std::forward<Y>(y)) {}
 
         pair(const pair &other) : first(other.first), second(other.second) {}
-        pair(pair &&other) noexcept : first(move(other.first)), second(move(other.second)) {}
+        pair(pair &&other) noexcept : first(gyx::move(other.first)), second(gyx::move(other.second)) {}
 
         pair &operator=(const pair &other)
         {
@@ -45,8 +45,8 @@ namespace gyx
         {
             if (this != &other)
             {
-                first = move(other.first);
-                second = move(other.second);
+                first = gyx::move(other.first);
+                second = gyx::move(other.second);
             }
             return *this;
         }

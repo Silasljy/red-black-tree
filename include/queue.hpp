@@ -25,9 +25,9 @@ namespace gyx
         queue() {}
         ~queue() {}
         queue(const queue &other) : data_(other.data_) {}
-        queue(queue &&other) noexcept : data_(move(other.data_)) {}
+        queue(queue &&other) noexcept : data_(gyx::move(other.data_)) {}
         explicit queue(const Container &other_data) : data_(other_data) {}
-        explicit queue(Container &&other_data) noexcept : data_(move(other_data)) {}
+        explicit queue(Container &&other_data) noexcept : data_(gyx::move(other_data)) {}
 
         queue &operator=(const queue &other)
         {
@@ -36,7 +36,7 @@ namespace gyx
         }
         queue &operator=(queue &&other) noexcept
         {
-            data_ = move(other.data_);
+            data_ = gyx::move(other.data_);
             return *this;
         }
 
@@ -47,7 +47,7 @@ namespace gyx
         }
         queue &operator=(Container &&other_data) noexcept
         {
-            data_ = move(other_data);
+            data_ = gyx::move(other_data);
             return *this;
         }
 
@@ -58,7 +58,7 @@ namespace gyx
         reference back() { return data_.back(); }
         const_reference back() const { return data_.back(); }
         void push(const_reference val) { data_.push_back(val); }
-        void push(value_type &&val) { data_.push_back(move(val)); }
+        void push(value_type &&val) { data_.push_back(gyx::move(val)); }
 
         template <typename... Args>
         void emplace(Args &&...args)
@@ -97,7 +97,7 @@ namespace gyx
         ~queue() {}
 
         queue(const queue &other) = default;
-        queue(queue &&other) noexcept : data_(move(other.data_)), begin_(other.begin_), end_(other.end_), size_(other.size_)
+        queue(queue &&other) noexcept : data_(gyx::move(other.data_)), begin_(other.begin_), end_(other.end_), size_(other.size_)
         {
             other.begin_ = 0;
             other.end_ = 0;
@@ -105,7 +105,7 @@ namespace gyx
         }
         explicit queue(const Container &other_data) : data_(other_data), begin_(0), end_(other_data.size() ? other_data.size() % other_data.capacity() : 0), size_(other_data.size()) {}
 
-        explicit queue(Container &&other_data) noexcept : data_(move(other_data)), begin_(0)
+        explicit queue(Container &&other_data) noexcept : data_(gyx::move(other_data)), begin_(0)
         {
             size_ = data_.size();
             if (size_)
@@ -123,7 +123,7 @@ namespace gyx
         {
             if (this != &other)
             {
-                data_ = move(other.data_);
+                data_ = gyx::move(other.data_);
                 begin_ = other.begin_;
                 end_ = other.end_;
                 size_ = other.size_;
@@ -146,7 +146,7 @@ namespace gyx
 
         queue &operator=(Container &&other_data) noexcept
         {
-            data_ = move(other_data);
+            data_ = gyx::move(other_data);
             begin_ = 0;
             size_ = data_.size();
             end_ = size_ ? size_ % data_.capacity() : 0;
@@ -192,7 +192,7 @@ namespace gyx
                 tmp.reserve(data_.capacity() * 2);
                 for (size_type cnt = 0; cnt < data_.capacity(); cnt++)
                 {
-                    tmp.push_back(move(data_[(begin_ + cnt) % data_.capacity()]));
+                    tmp.push_back(gyx::move(data_[(begin_ + cnt) % data_.capacity()]));
                 }
                 data_.swap(tmp);
                 data_.push_back(val);
@@ -208,11 +208,11 @@ namespace gyx
             {
                 if (end_ == data_.size())
                 {
-                    data_.push_back(move(val));
+                    data_.push_back(gyx::move(val));
                 }
                 else
                 {
-                    data_[end_] = move(val);
+                    data_[end_] = gyx::move(val);
                 }
                 end_ = (end_ + 1) % data_.capacity();
                 size_++;
@@ -223,10 +223,10 @@ namespace gyx
                 tmp.reserve(data_.capacity() * 2);
                 for (size_type cnt = 0; cnt < data_.capacity(); cnt++)
                 {
-                    tmp.push_back(move(data_[(begin_ + cnt) % data_.capacity()]));
+                    tmp.push_back(gyx::move(data_[(begin_ + cnt) % data_.capacity()]));
                 }
                 data_.swap(tmp);
-                data_.push_back(move(val));
+                data_.push_back(gyx::move(val));
                 begin_ = 0;
                 end_ = data_.size();
                 size_ = data_.size();
@@ -255,7 +255,7 @@ namespace gyx
                 tmp.reserve(data_.capacity() * 2);
                 for (size_type cnt = 0; cnt < data_.capacity(); cnt++)
                 {
-                    tmp.push_back(move(data_[(begin_ + cnt) % data_.capacity()]));
+                    tmp.push_back(gyx::move(data_[(begin_ + cnt) % data_.capacity()]));
                 }
                 data_.swap(tmp);
                 data_.emplace_back(std::forward<Args>(args)...);

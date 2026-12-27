@@ -24,9 +24,9 @@ namespace gyx
         stack() {}
         ~stack() {}
         stack(const stack &other) : data_(other.data_) {}
-        stack(stack &&other) noexcept : data_(move(other.data_)) {}
+        stack(stack &&other) noexcept : data_(gyx::move(other.data_)) {}
         explicit stack(const Container &other_data) : data_(other_data) {}
-        explicit stack(Container &&other_data) noexcept : data_(move(other_data)) {}
+        explicit stack(Container &&other_data) noexcept : data_(gyx::move(other_data)) {}
 
         stack &operator=(const stack &other)
         {
@@ -35,7 +35,7 @@ namespace gyx
         }
         stack &operator=(stack &&other) noexcept
         {
-            data_ = move(other.data_);
+            data_ = gyx::move(other.data_);
             return *this;
         }
 
@@ -46,7 +46,7 @@ namespace gyx
         }
         stack &operator=(Container &&other_data) noexcept
         {
-            data_ = move(other_data);
+            data_ = gyx::move(other_data);
             return *this;
         }
 
@@ -55,7 +55,7 @@ namespace gyx
         reference top() { return data_.back(); }
         const_reference top() const { return data_.back(); }
         void push(const_reference val) { data_.push_back(val); }
-        void push(value_type &&val) { data_.push_back(move(val)); }
+        void push(value_type &&val) { data_.push_back(gyx::move(val)); }
         void pop() { data_.pop_back(); }
 
         void swap(stack &other) noexcept

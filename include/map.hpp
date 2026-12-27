@@ -51,10 +51,10 @@ namespace gyx
     public:
         /*---构造/析构--*/
         ~map() {}
-        explicit map(key_compare &&c = KeyCmp{}) : rbt(MapCmp{move(c)}) {} // 指定比较器
+        explicit map(key_compare &&c = KeyCmp{}) : rbt(MapCmp{gyx::move(c)}) {} // 指定比较器
         explicit map(const key_compare &c) : rbt(MapCmp{c}) {}
         template <typename InputIt>
-        map(InputIt first, InputIt last, key_compare &&c = key_compare{}) : rbt(MapCmp{move(c)}) // 区间构造
+        map(InputIt first, InputIt last, key_compare &&c = key_compare{}) : rbt(MapCmp{gyx::move(c)}) // 区间构造
         {
             for (; first != last; ++first)
             {
@@ -69,17 +69,17 @@ namespace gyx
                 rbt.insert(*first);
             }
         }
-        map(std::initializer_list<value_type> il, key_compare &&c = key_compare{}) : map(il.begin(), il.end(), move(c)) {}
+        map(std::initializer_list<value_type> il, key_compare &&c = key_compare{}) : map(il.begin(), il.end(), gyx::move(c)) {}
         map(std::initializer_list<value_type> il, const key_compare &c) : map(il.begin(), il.end(), c) {}
         map(const map &other) = delete;
         map &operator=(const map &other) = delete;
 
-        map(map &&other) : rbt(move(other.rbt)) {}
+        map(map &&other) : rbt(gyx::move(other.rbt)) {}
         map &operator=(map &&other)
         {
             if (this != &other)
             {
-                rbt = move(other.rbt);
+                rbt = gyx::move(other.rbt);
             }
             return *this;
         }
@@ -91,8 +91,8 @@ namespace gyx
         /*---修改器---*/
         size_type clear() { return rbt.clear(); } // 清空，返回原元素数
 
-        pair<iterator, bool> insert(const_reference v) { return rbt.insert(v); }    // 插入键值对，返回{节点迭代器，是否新插入}
-        pair<iterator, bool> insert(value_type &&v) { return rbt.insert(move(v)); } // 插入键值对，返回{节点迭代器，是否新插入}
+        pair<iterator, bool> insert(const_reference v) { return rbt.insert(v); }         // 插入键值对，返回{节点迭代器，是否新插入}
+        pair<iterator, bool> insert(value_type &&v) { return rbt.insert(gyx::move(v)); } // 插入键值对，返回{节点迭代器，是否新插入}
         template <typename InputIt>
         void insert(InputIt first, InputIt last) // 范围插入，本质是循环插入
         {
@@ -113,7 +113,7 @@ namespace gyx
         template <typename... Args>
         pair<iterator, bool> try_emplace(key_type &&key, Args &&...args) // 只有查找不到相应key时才会用args构造value，key已存在时不分配也不抛异常。不传参数包则默认构造
         {
-            return rbt.try_emplace(move(key), piecewise_construct_t{}, std::forward_as_tuple(move(key)), std::forward_as_tuple(std::forward<Args>(args)...)); // key来查找，key和args来构造pair<key,value>
+            return rbt.try_emplace(gyx::move(key), piecewise_construct_t{}, std::forward_as_tuple(gyx::move(key)), std::forward_as_tuple(std::forward<Args>(args)...)); // key来查找，key和args来构造pair<key,value>
         }
 
         iterator erase(const_iterator pos) { return rbt.erase(pos); }                                // 删除指定节点，返回后继迭代器
@@ -127,7 +127,7 @@ namespace gyx
 
         mapped_type &operator[](key_type &&key) // 返回map[key]，不存在则默认构造一个键值对，返回值的引用
         {
-            return try_emplace(move(key)).first->second;
+            return try_emplace(gyx::move(key)).first->second;
         }
 
         mapped_type &at(const key_type &key) // 存在返回值的引用，不存在抛出std::out_of_range

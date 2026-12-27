@@ -33,7 +33,7 @@ namespace gyx
             : rbt_base_node(is_r, l, r, f), val(v) {}
 
         RBTnode(T &&v, bool is_r = true, rbt_base_node *l = nullptr, rbt_base_node *r = nullptr, rbt_base_node *f = nullptr)
-            : rbt_base_node(is_r, l, r, f), val(move(v)) {}
+            : rbt_base_node(is_r, l, r, f), val(gyx::move(v)) {}
     };
 
     template <typename T, typename Cmp = less<>>
@@ -334,7 +334,7 @@ namespace gyx
         {
             if (size_ == 0) // 对空树插入特判，变成单根树
             {
-                root = new node_type(move(v), false, nil, nil, nil);
+                root = new node_type(gyx::move(v), false, nil, nil, nil);
                 min_ = root;
                 max_ = root;
                 size_ = 1;
@@ -350,7 +350,7 @@ namespace gyx
                 rbt_base_node *pos = p.second;
                 if (cmp(v, static_cast<node_type *>(pos)->val)) // 插在左边
                 {
-                    pos->left_ = new node_type(move(v), true, nil, nil, pos);
+                    pos->left_ = new node_type(gyx::move(v), true, nil, nil, pos);
                     pos = pos->left_;
                     if (cmp(static_cast<node_type *>(pos)->val, static_cast<node_type *>(min_)->val))
                     {
@@ -361,7 +361,7 @@ namespace gyx
                 }
                 else // 插右边
                 {
-                    pos->right_ = new node_type(move(v), true, nil, nil, pos);
+                    pos->right_ = new node_type(gyx::move(v), true, nil, nil, pos);
                     pos = pos->right_;
                     if (cmp(static_cast<node_type *>(max_)->val, static_cast<node_type *>(pos)->val))
                     {
@@ -875,7 +875,7 @@ namespace gyx
         const_iterator cbegin() const noexcept { return const_iterator(min_, this); }
         const_iterator cend() const noexcept { return const_iterator(nil, this); }
 
-        explicit red_black_tree(Cmp &&c = Cmp{}) : cmp(move(c)) // 空树
+        explicit red_black_tree(Cmp &&c = Cmp{}) : cmp(gyx::move(c)) // 空树
         {
             nil = new rbt_base_node(false);
             nil->left_ = nil->right_ = nil->father_ = nil;
@@ -967,7 +967,7 @@ namespace gyx
 
         pair<iterator, bool> insert(T &&v)
         {
-            auto p = insert_impl(move(v));
+            auto p = insert_impl(gyx::move(v));
             return pair<iterator, bool>(iterator(p.first, this), p.second);
         }
 
