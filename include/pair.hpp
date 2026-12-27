@@ -30,26 +30,10 @@ namespace gyx
         pair(X &&x, Y &&y) : first(std::forward<X>(x)), second(std::forward<Y>(y)) {}
 
         pair(const pair &other) : first(other.first), second(other.second) {}
-        pair(pair &&other) noexcept : first(gyx::move(other.first)), second(gyx::move(other.second)) {}
+        pair(pair &&other) : first(gyx::move(other.first)), second(gyx::move(other.second)) {}
 
-        pair &operator=(const pair &other)
-        {
-            if (this != &other)
-            {
-                first = other.first;
-                second = other.second;
-            }
-            return *this;
-        }
-        pair &operator=(pair &&other) noexcept
-        {
-            if (this != &other)
-            {
-                first = gyx::move(other.first);
-                second = gyx::move(other.second);
-            }
-            return *this;
-        }
+        pair &operator=(const pair &) = default;
+        pair &operator=(pair &&) = default;
 
         bool operator==(const pair &other) const
         {

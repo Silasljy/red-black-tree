@@ -34,6 +34,10 @@ namespace gyx
 
         RBTnode(T &&v, bool is_r = true, rbt_base_node *l = nullptr, rbt_base_node *r = nullptr, rbt_base_node *f = nullptr)
             : rbt_base_node(is_r, l, r, f), val(gyx::move(v)) {}
+
+        template <typename... Args>
+        RBTnode(bool is_r, rbt_base_node *l, rbt_base_node *r, rbt_base_node *f, Args &&...args)
+            : rbt_base_node(is_r, l, r, f), val(std::forward<Args>(args)...) {}
     };
 
     template <typename T, typename Cmp = less<>>
@@ -380,7 +384,7 @@ namespace gyx
         {
             if (size_ == 0) // 对空树插入特判，变成单根树
             {
-                root = new node_type(value_type(std::forward<Args>(args)...), false, nil, nil, nil);
+                root = new node_type(false, nil, nil, nil, std::forward<Args>(args)...);
                 min_ = root;
                 max_ = root;
                 size_ = 1;
@@ -396,7 +400,7 @@ namespace gyx
                 rbt_base_node *pos = p.second;
                 if (cmp(v, static_cast<node_type *>(pos)->val)) // 插在左边
                 {
-                    pos->left_ = new node_type(value_type(std::forward<Args>(args)...), true, nil, nil, pos);
+                    pos->left_ = new node_type(true, nil, nil, pos, std::forward<Args>(args)...);
                     pos = pos->left_;
                     if (cmp(static_cast<node_type *>(pos)->val, static_cast<node_type *>(min_)->val))
                     {
@@ -407,7 +411,7 @@ namespace gyx
                 }
                 else // 插右边
                 {
-                    pos->right_ = new node_type(value_type(std::forward<Args>(args)...), true, nil, nil, pos);
+                    pos->right_ = new node_type(true, nil, nil, pos, std::forward<Args>(args)...);
                     pos = pos->right_;
                     if (cmp(static_cast<node_type *>(max_)->val, static_cast<node_type *>(pos)->val))
                     {
