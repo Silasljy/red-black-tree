@@ -110,6 +110,12 @@ namespace gyx
             return rbt.try_emplace(key, piecewise_construct_t{}, std::forward_as_tuple(key), std::forward_as_tuple(std::forward<Args>(args)...)); // key来查找，key和args来构造pair<key,value>
         }
 
+        template <typename... Args>
+        pair<iterator, bool> try_emplace(key_type &&key, Args &&...args) // 只有查找不到相应key时才会用args构造value，key已存在时不分配也不抛异常。不传参数包则默认构造
+        {
+            return rbt.try_emplace(move(key), piecewise_construct_t{}, std::forward_as_tuple(move(key)), std::forward_as_tuple(std::forward<Args>(args)...)); // key来查找，key和args来构造pair<key,value>
+        }
+
         iterator erase(const_iterator pos) { return rbt.erase(pos); }                                // 删除指定节点，返回后继迭代器
         iterator erase(const_iterator first, const_iterator last) { return rbt.erase(first, last); } // 删除区间，返回last
         size_type erase(const key_type &key) { return rbt.erase(key); }                              // 按key删除，返回删除个数(0/1)
@@ -117,6 +123,11 @@ namespace gyx
         mapped_type &operator[](const key_type &key) // 返回map[key]，不存在则默认构造一个键值对，返回值的引用
         {
             return try_emplace(key).first->second;
+        }
+
+        mapped_type &operator[](key_type &&key) // 返回map[key]，不存在则默认构造一个键值对，返回值的引用
+        {
+            return try_emplace(move(key)).first->second;
         }
 
         mapped_type &at(const key_type &key) // 存在返回值的引用，不存在抛出std::out_of_range

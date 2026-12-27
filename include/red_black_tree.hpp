@@ -517,34 +517,88 @@ namespace gyx
                 size_--;
             }
             else // 待删节点两个子树，还是和BST一个思路，替代后变成前两种删除情况。此处用左子树最大值代替
-            {    // 考虑到pair<const K,V>这种不可赋值类型，swap值的思路不可行，需要新建节点来替代
-                // 找左子树最大值
-                rbt_base_node *p_lft_max = pos->left_;
-                while (p_lft_max->right_ != nil)
+            {    // 考虑到pair<const K,V>这种不可赋值类型，swap值的思路不可行，直接把前驱节点移植到当前位置
+                // 找左子树最大值，也就是待删节点的前驱节点
+                rbt_base_node *prev = pos->left_;
+                while (prev->right_ != nil)
                 {
-                    p_lft_max = p_lft_max->right_;
+                    prev = prev->right_;
                 }
-                node_type *node_to_replace = new node_type(static_cast<node_type *>(p_lft_max)->val, pos->is_red, pos->left_, pos->right_, pos->father_);
-                pos->left_->father_ = pos->right_->father_ = node_to_replace;
-                if (pos->father_ == nil)
+                swap(pos->is_red, prev->is_red);
+                if (pos->left_ == prev) // 前驱是待删节点的左孩子，特判
                 {
-                    root = node_to_replace;
-                }
-                else
-                {
-                    if (dad->left_ == pos)
+                    prev->father_ = pos->father_;
+                    if (prev->father_ == nil)
                     {
-                        dad->left_ = node_to_replace;
+                        root = prev;
+                    }
+                    else if (prev->father_->left_ == pos)
+                    {
+                        prev->father_->left_ = prev;
                     }
                     else
                     {
-                        dad->right_ = node_to_replace;
+                        prev->father_->right_ = prev;
+                    }
+                    pos->father_ = prev;
+                    pos->left_ = prev->left_;
+                    if (pos->left_ != nil)
+                    {
+                        pos->left_->father_ = pos;
+                    }
+                    prev->left_ = pos;
+                    prev->right_ = pos->right_;
+                    if (prev->right_ != nil)
+                    {
+                        prev->right_->father_ = prev;
+                    }
+                    pos->right_ = nil;
+                }
+                else
+                {
+                    swap(pos->father_, prev->father_);
+                    swap(pos->left_, prev->left_);
+                    swap(pos->right_, prev->right_);
+                    if (prev->father_ == nil)
+                    {
+                        root = prev;
+                    }
+                    else if (prev->father_->left_ == pos)
+                    {
+                        prev->father_->left_ = prev;
+                    }
+                    else
+                    {
+                        prev->father_->right_ = prev;
+                    }
+                    if (pos->father_->left_ == prev)
+                    {
+                        pos->father_->left_ = pos;
+                    }
+                    else
+                    {
+                        pos->father_->right_ = pos;
+                    }
+                    if (prev->left_ != nil)
+                    {
+                        prev->left_->father_ = prev;
+                    }
+                    if (prev->right_ != nil)
+                    {
+                        prev->right_->father_ = prev;
+                    }
+                    if (pos->left_ != nil)
+                    {
+                        pos->left_->father_ = pos;
+                    }
+                    if (pos->right_ != nil)
+                    {
+                        pos->right_->father_ = pos;
                     }
                 }
-                delete static_cast<node_type *>(pos); // 至此，替换完成
 
-                // 下面要删除的是左子树最大节点
-                erase_ptr(p_lft_max);
+                // 至此，prev和pos已经位置互换，下面再把pos删除即可
+                erase_ptr(pos);
             }
         }
 
@@ -918,7 +972,7 @@ namespace gyx
         }
 
         template <typename K, typename... Args>
-        pair<itreator, bool> try_emplace(const K &key, Args &&args...)
+        pair<iterator, bool> try_emplace(const K &key, Args &&...args)
         {
             auto p = try_emplace_impl(key, std::forward<Args>(args)...);
             return pair<iterator, bool>(iterator(p.first, this), p.second);
@@ -930,8 +984,7 @@ namespace gyx
             ret++; // 被删节点的后继
             // 为什么可以在接口层这么操作？
             // 当删除度为0或1的节点时，显然不会引起其他节点地址的变化，后继节点的地址在删前删后不变
-            // 当删除度为2的节点时，由于采用左子树最大节点(前驱)来替换，后继节点地址依旧不变
-            // 只有用右子树最小节点(后继)替换时，后继地址才会变
+            // 当删除度为2的节点时，将前驱节点与待删节点位置互换后删除待删节点，还是不会引起其他节点地址的变化
             erase_ptr(pos.ptr);
             return ret;
         }
