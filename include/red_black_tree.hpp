@@ -31,6 +31,9 @@ namespace gyx
 
         RBTnode(const T &v, bool is_r = true, rbt_base_node *l = nullptr, rbt_base_node *r = nullptr, rbt_base_node *f = nullptr)
             : rbt_base_node(is_r, l, r, f), val(v) {}
+
+        RBTnode(T &&v, bool is_r = true, rbt_base_node *l = nullptr, rbt_base_node *r = nullptr, rbt_base_node *f = nullptr)
+            : rbt_base_node(is_r, l, r, f), val(move(v)) {}
     };
 
     template <typename T, typename Cmp = less<>>
@@ -40,6 +43,7 @@ namespace gyx
         using node_type = RBTnode<T>;
         using size_type = std::size_t;
         using difference_type = std::ptrdiff_t;
+        using value_type = T;
         using reference = T &;
         using const_reference = const T &;
         using pointer = T *;
@@ -315,6 +319,97 @@ namespace gyx
                     pos->right_ = new node_type(v, true, nil, nil, pos);
                     pos = pos->right_;
                     if (cmp(static_cast<node_type *>(max_)->val, v))
+                    {
+                        // 更新最大节点
+                        max_ = pos;
+                    }
+                    insert_fix(pos);
+                }
+                size_++;
+                return pair<rbt_base_node *, bool>(pos, true);
+            }
+        }
+
+        pair<rbt_base_node *, bool> insert_impl(T &&v) // 插入一个节点，返回pair<节点指针,是否成功插入>，如果该值已存在，则不覆盖
+        {
+            if (size_ == 0) // 对空树插入特判，变成单根树
+            {
+                root = new node_type(move(v), false, nil, nil, nil);
+                min_ = root;
+                max_ = root;
+                size_ = 1;
+                return pair<rbt_base_node *, bool>(root, true);
+            }
+            pair<rbt_base_node *, rbt_base_node *> p = find_val_impl(v);
+            if (p.first != nil) // 找到了，直接返回
+            {
+                return pair<rbt_base_node *, bool>(p.first, false);
+            }
+            else // 没找到，需要插入
+            {
+                rbt_base_node *pos = p.second;
+                if (cmp(v, static_cast<node_type *>(pos)->val)) // 插在左边
+                {
+                    pos->left_ = new node_type(move(v), true, nil, nil, pos);
+                    pos = pos->left_;
+                    if (cmp(static_cast<node_type *>(pos)->val, static_cast<node_type *>(min_)->val))
+                    {
+                        // 更新最小节点
+                        min_ = pos;
+                    }
+                    insert_fix(pos);
+                }
+                else // 插右边
+                {
+                    pos->right_ = new node_type(move(v), true, nil, nil, pos);
+                    pos = pos->right_;
+                    if (cmp(static_cast<node_type *>(max_)->val, static_cast<node_type *>(pos)->val))
+                    {
+                        // 更新最大节点
+                        max_ = pos;
+                    }
+                    insert_fix(pos);
+                }
+                size_++;
+                return pair<rbt_base_node *, bool>(pos, true);
+            }
+        }
+
+        template <typename K, typename... Args>
+        pair<rbt_base_node *, bool> try_emplace_impl(const K &v, Args &&...args) // 先根据v查找，没找到则根据args构造并插入，找到则不构造，不抛异常。返回pair<节点指针,是否成功插入>
+        {
+            if (size_ == 0) // 对空树插入特判，变成单根树
+            {
+                root = new node_type(value_type(std::forward<Args>(args)...), false, nil, nil, nil);
+                min_ = root;
+                max_ = root;
+                size_ = 1;
+                return pair<rbt_base_node *, bool>(root, true);
+            }
+            pair<rbt_base_node *, rbt_base_node *> p = find_val_impl(v);
+            if (p.first != nil) // 找到了，直接返回
+            {
+                return pair<rbt_base_node *, bool>(p.first, false);
+            }
+            else // 没找到，需要插入
+            {
+                rbt_base_node *pos = p.second;
+                if (cmp(v, static_cast<node_type *>(pos)->val)) // 插在左边
+                {
+                    pos->left_ = new node_type(value_type(std::forward<Args>(args)...), true, nil, nil, pos);
+                    pos = pos->left_;
+                    if (cmp(static_cast<node_type *>(pos)->val, static_cast<node_type *>(min_)->val))
+                    {
+                        // 更新最小节点
+                        min_ = pos;
+                    }
+                    insert_fix(pos);
+                }
+                else // 插右边
+                {
+                    pos->right_ = new node_type(value_type(std::forward<Args>(args)...), true, nil, nil, pos);
+                    pos = pos->right_;
+                    if (cmp(static_cast<node_type *>(max_)->val, static_cast<node_type *>(pos)->val))
                     {
                         // 更新最大节点
                         max_ = pos;
@@ -813,6 +908,19 @@ namespace gyx
         pair<iterator, bool> insert(const T &v)
         {
             auto p = insert_impl(v);
+            return pair<iterator, bool>(iterator(p.first, this), p.second);
+        }
+
+        pair<iterator, bool> insert(T &&v)
+        {
+            auto p = insert_impl(move(v));
+            return pair<iterator, bool>(iterator(p.first, this), p.second);
+        }
+
+        template <typename K, typename... Args>
+        pair<itreator, bool> try_emplace(const K &key, Args &&args...)
+        {
+            auto p = try_emplace_impl(key, std::forward<Args>(args)...);
             return pair<iterator, bool>(iterator(p.first, this), p.second);
         }
 
