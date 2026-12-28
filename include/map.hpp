@@ -172,6 +172,7 @@ namespace gyx
         /*---其他---*/
         key_compare key_comp() const { return rbt.comp().cmp; }
         void swap(map &other) { gyx::swap(rbt, other.rbt); }
+        void merge(map &other) { rbt.merge_with(other.rbt); } // 和另一个map合并，同key元素仍留在other中
     };
 
 } // namespace gyx
