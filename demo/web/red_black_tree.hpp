@@ -158,6 +158,7 @@ namespace gyx
 
                 if (uncle->is_red) // 如果叔叔为红色，只需让父和叔染成黑色，祖父染成红色，使得黑高平衡
                 {
+                    emit_trace("insert-case-uncle-red", pos);
                     set_color(uncle, false);
                     set_color(dad, false);
                     set_color(grandpa, true);
@@ -165,6 +166,7 @@ namespace gyx
                 }
                 else if (dad_is_lft && pos_is_lft) // uncle黑，且是左左插入
                 {
+                    emit_trace("insert-case-ll", pos);
                     right_rotate(grandpa); // 对grandpa右旋
                     set_color(dad, false);
                     set_color(grandpa, true); // dad染黑，grandpa染红
@@ -172,6 +174,7 @@ namespace gyx
                 }
                 else if (!dad_is_lft && !pos_is_lft) // 右右插入，思路同上
                 {
+                    emit_trace("insert-case-rr", pos);
                     left_rotate(grandpa);
                     set_color(dad, false);
                     set_color(grandpa, true);
@@ -179,6 +182,7 @@ namespace gyx
                 }
                 else if (dad_is_lft && !pos_is_lft) // 左右插入，让dad左旋，然后就变成了左左插入的情况，只是dad和pos互换
                 {
+                    emit_trace("insert-case-lr", pos);
                     left_rotate(dad);
                     /*下面的就是LL插入的处理*/
                     right_rotate(grandpa);
@@ -188,6 +192,7 @@ namespace gyx
                 }
                 else // 右左插入，让dad右旋，然后就变成了右右插入的情况，只是dad和pos互换
                 {
+                    emit_trace("insert-case-rl", pos);
                     right_rotate(dad);
                     /*下面的就是RR插入的处理*/
                     left_rotate(grandpa);
@@ -213,6 +218,7 @@ namespace gyx
             {
                 if (bro_is_rht && brother->right_->is_red) // RR情况，需要对dad左旋
                 {
+                    emit_trace("delete-case-outer-red-right", brother);
                     rbt_base_node *nephew = brother->right_; // 红侄子
                     left_rotate(dad);
                     // 让新根(bro)染上dad的颜色，并且把dad和红侄子染黑
@@ -223,6 +229,7 @@ namespace gyx
                 }
                 else if (!bro_is_rht && brother->left_->is_red) // LL情况，dad右旋
                 {
+                    emit_trace("delete-case-outer-red-left", brother);
                     rbt_base_node *nephew = brother->left_; // 红侄子
                     right_rotate(dad);
                     // 让新根(bro)染上dad的颜色，并且把dad和红侄子染黑
@@ -233,6 +240,7 @@ namespace gyx
                 }
                 else if (bro_is_rht && brother->left_->is_red) // RL情况,先右旋一下兄弟，再染个色，变成RR情况
                 {
+                    emit_trace("delete-case-inner-red-right", brother);
                     // 此时bro在右边，其左孩子红，右孩子黑(右孩子红的话会被前面的if捕获)
                     rbt_base_node *nephew = brother->left_; // 红侄子
                     right_rotate(brother);
@@ -248,6 +256,7 @@ namespace gyx
                 }
                 else if (!bro_is_rht && brother->right_->is_red) // LR情况，bro左旋，染色，变成LL
                 {
+                    emit_trace("delete-case-inner-red-left", brother);
                     rbt_base_node *nephew = brother->right_;
                     left_rotate(brother);
                     set_color(nephew, false);
@@ -263,12 +272,14 @@ namespace gyx
                 {
                     if (dad->is_red) // 如果父亲是红色，直接把兄弟变红，然后父亲变黑，便可平衡黑高
                     {
+                        emit_trace("delete-case-red-parent-no-red-nephews", dad);
                         set_color(brother, true);
                         set_color(dad, false);
                         return;
                     }
                     else // 父亲是黑色，这下真没招了，没有红色能补黑高了，只能先平衡兄弟之间的黑高，然后交给上层去补
                     {
+                        emit_trace("delete-case-black-parent-no-red-nephews", dad);
                         // 把兄弟变红，这样左右黑高都平衡，但是总体上看，从父亲开始的子树的黑高比其他要少1，需要继续修复父亲
                         set_color(brother, true);
                         delete_fix(dad);
@@ -279,6 +290,7 @@ namespace gyx
             }
             else // 兄弟是红的,对dad做一个旋转，并交换dad和兄弟的颜色，此时又变成了兄弟黑的情况了
             {
+                emit_trace("delete-case-red-sibling", brother);
                 if (bro_is_rht) // 兄弟在右边，对dad左旋
                 {
                     left_rotate(dad);
@@ -481,6 +493,7 @@ namespace gyx
             }
             int degree = (int)(pos->left_ != nil) + (int)(pos->right_ != nil);
             rbt_base_node *dad = pos->father_;
+            emit_trace(degree == 0 ? "erase-degree-0" : degree == 1 ? "erase-degree-1" : "erase-degree-2", pos);
 
             if (degree == 1) // 待删节点有一个子树
             {

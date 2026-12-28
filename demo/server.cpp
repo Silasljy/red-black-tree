@@ -1,4 +1,5 @@
 #include "tree_snapshot.hpp"
+#include "scenarios.hpp"
 #include "../third_party/cpp-httplib/httplib.h"
 
 #include <charconv>
@@ -48,11 +49,60 @@ namespace
         set_json(response, std::string("{\"error\":\"") + message + "\"}", status);
     }
 
+    void append_trace_event(std::string &events, const gyx::red_black_tree<int> &tree,
+                            const char *action, const gyx::rbt_base_node *focus)
+    {
+        std::string focus_json = "null";
+        if (focus != nullptr && focus != tree.nil)
+        {
+            focus_json = std::to_string(static_cast<const gyx::RBTnode<int> *>(focus)->val);
+        }
+        if (!events.empty())
+        {
+            events += ',';
+        }
+        events += "{\"action\":\"" + std::string(action) +
+                  "\",\"focus\":" + focus_json +
+                  ",\"snapshot\":" + gyx_demo::tree_snapshot_json(tree) + "}";
+    }
+
     std::string make_result(const std::string &result, const std::string &focus,
                             const gyx::red_black_tree<int> &tree)
     {
         return "{\"result\":" + result + ",\"focus\":" + focus +
                ",\"snapshot\":" + gyx_demo::tree_snapshot_json(tree) + "}";
+    }
+
+    std::string make_scenario_catalog()
+    {
+        std::string json = "{\"scenarios\":[";
+        bool first = true;
+        for (const auto &scenario : gyx_demo::scenarios)
+        {
+            if (!first)
+            {
+                json += ',';
+            }
+            first = false;
+            json += "{\"id\":\"" + std::string(scenario.id) +
+                    "\",\"category\":\"" + scenario.category +
+                    "\",\"title\":\"" + scenario.title +
+                    "\",\"description\":\"" + scenario.description + "\"}";
+        }
+        json += "]}";
+        return json;
+    }
+
+    const gyx_demo::scenario_definition *find_scenario(const std::string &id)
+    {
+        for (const auto &scenario : gyx_demo::scenarios)
+        {
+            if (id == scenario.id)
+            {
+                return &scenario;
+            }
+        }
+        return nullptr;
     }
 }
 
@@ -72,19 +122,7 @@ int main()
                                            const char *action,
                                            const gyx::rbt_base_node *focus)
                              {
-                                 std::string focus_json = "null";
-                                 if (focus != nullptr && focus != observed.nil)
-                                 {
-                                     focus_json = std::to_string(
-                                         static_cast<const gyx::RBTnode<int> *>(focus)->val);
-                                 }
-                                 if (!trace_events.empty())
-                                 {
-                                     trace_events += ',';
-                                 }
-                                 trace_events += "{\"action\":\"" + std::string(action) +
-                                                 "\",\"focus\":" + focus_json +
-                                                 ",\"snapshot\":" + gyx_demo::tree_snapshot_json(observed) + "}";
+                                 append_trace_event(trace_events, observed, action, focus);
                              });
 
     server.Get("/", [&index_html](const httplib::Request &, httplib::Response &response)
@@ -99,6 +137,60 @@ int main()
                    std::lock_guard<std::mutex> lock(tree_mutex);
                    set_json(response, "{\"snapshot\":" + gyx_demo::tree_snapshot_json(tree) + ",\"focus\":null}");
                });
+
+    server.Get("/api/scenarios", [](const httplib::Request &, httplib::Response &response)
+               { set_json(response, make_scenario_catalog()); });
+
+    server.Post("/api/scenario", [](const httplib::Request &request, httplib::Response &response)
+                {
+                    if (!request.has_param("id"))
+                    {
+                        set_error(response, "Missing scenario id.", 400);
+                        return;
+                    }
+
+                    const auto *scenario = find_scenario(request.get_param_value("id"));
+                    if (scenario == nullptr)
+                    {
+                        set_error(response, "Unknown scenario.", 404);
+                        return;
+                    }
+
+                    gyx::red_black_tree<int> scenario_tree;
+                    for (int value : scenario->setup)
+                    {
+                        scenario_tree.insert(value);
+                    }
+
+                    std::string trace_events;
+                    scenario_tree.set_trace_callback([&trace_events](const gyx::red_black_tree<int> &observed,
+                                                                     const char *action,
+                                                                     const gyx::rbt_base_node *focus)
+                                                      {
+                                                          append_trace_event(trace_events, observed, action, focus);
+                                                      });
+
+                    if (scenario->operation == gyx_demo::scenario_operation::insert)
+                    {
+                        scenario_tree.insert(scenario->value);
+                    }
+                    else
+                    {
+                        scenario_tree.erase(scenario->value);
+                    }
+
+                    const std::string focus =
+                        scenario->operation == gyx_demo::scenario_operation::insert
+                            ? std::to_string(scenario->value)
+                            : "null";
+                    const std::string body =
+                        "{\"title\":\"" + std::string(scenario->title) +
+                        "\",\"description\":\"" + scenario->description +
+                        "\",\"trace\":[" + trace_events +
+                        "],\"snapshot\":" + gyx_demo::tree_snapshot_json(scenario_tree) +
+                        ",\"focus\":" + focus + "}";
+                    set_json(response, body);
+                });
 
     server.Post("/api/operation", [&tree, &tree_mutex, &trace_events](const httplib::Request &request, httplib::Response &response)
                 {

@@ -46,6 +46,33 @@
         <p class="empty-state" id="empty-state">树为空</p>
       </div>
     </section>
+
+    <section class="tree-panel case-panel" aria-label="红黑树操作案例">
+      <div class="tree-heading">
+        <h2>操作案例</h2>
+        <span id="case-tree-count">独立示例树</span>
+      </div>
+      <div class="case-controls">
+        <label class="number-field case-select-field">
+          <span>案例</span>
+          <select id="case-select" disabled>
+            <option>正在加载案例…</option>
+          </select>
+        </label>
+        <button class="button button-primary" id="play-case" disabled>播放案例</button>
+        <label class="speed-control case-speed-control">
+          <span>步骤间隔</span>
+          <input id="case-step-delay" type="range" min="1500" max="4000" step="500" value="2500">
+          <output id="case-delay-label" for="case-step-delay">2.5 秒</output>
+        </label>
+      </div>
+      <p class="case-description" id="case-description">请选择一个案例。</p>
+      <p class="status" id="case-status" role="status" aria-live="polite">就绪</p>
+      <div class="tree-canvas" id="case-tree-canvas">
+        <svg id="case-tree" role="img" aria-label="操作案例红黑树结构图"></svg>
+        <p class="empty-state" id="case-empty-state">选择案例后播放</p>
+      </div>
+    </section>
   </main>
 </body>
 </html>

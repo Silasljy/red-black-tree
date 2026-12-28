@@ -5,7 +5,17 @@ const svg = document.querySelector("#tree");
 const emptyState = document.querySelector("#empty-state");
 const stepDelay = document.querySelector("#step-delay");
 const delayLabel = document.querySelector("#delay-label");
+const caseSelect = document.querySelector("#case-select");
+const casePlayButton = document.querySelector("#play-case");
+const caseDescription = document.querySelector("#case-description");
+const caseStatus = document.querySelector("#case-status");
+const caseSvg = document.querySelector("#case-tree");
+const caseCount = document.querySelector("#case-tree-count");
+const caseEmptyState = document.querySelector("#case-empty-state");
+const caseStepDelay = document.querySelector("#case-step-delay");
+const caseDelayLabel = document.querySelector("#case-delay-label");
 const svgNamespace = "http://www.w3.org/2000/svg";
+const scenariosById = new Map();
 
 const stepDescriptions = {
   visit: (focus) => `查找经过 ${focus}`,
@@ -18,7 +28,22 @@ const stepDescriptions = {
   replace: (focus) => `替换节点 ${focus}`,
   swap: (focus) => `与前驱节点 ${focus} 交换位置`,
   erase: (focus) => focus === null ? "删除节点" : `删除节点 ${focus}`,
-  clear: () => "清空树"
+  clear: () => "清空树",
+  "insert-case-ll": () => "插入修复：LL（左左）",
+  "insert-case-rr": () => "插入修复：RR（右右）",
+  "insert-case-lr": () => "插入修复：LR（左右）",
+  "insert-case-rl": () => "插入修复：RL（右左）",
+  "insert-case-uncle-red": () => "插入修复：红叔叔变色",
+  "erase-degree-0": () => "删除策略：移除度为 0 的叶节点",
+  "erase-degree-1": () => "删除策略：度为 1，子节点接替",
+  "erase-degree-2": () => "删除策略：度为 2，前驱节点替换",
+  "delete-case-outer-red-right": () => "删除修复：黑兄弟，右侧外侄为红",
+  "delete-case-outer-red-left": () => "删除修复：黑兄弟，左侧外侄为红",
+  "delete-case-inner-red-right": () => "删除修复：黑兄弟，右侧内侄为红",
+  "delete-case-inner-red-left": () => "删除修复：黑兄弟，左侧内侄为红",
+  "delete-case-red-parent-no-red-nephews": () => "删除修复：无红侄，父节点为红",
+  "delete-case-black-parent-no-red-nephews": () => "删除修复：无红侄，黑高缺失向上传递",
+  "delete-case-red-sibling": () => "删除修复：红兄弟，先旋转并交换颜色"
 };
 
 function setStatus(message, isError = false) {
@@ -26,9 +51,14 @@ function setStatus(message, isError = false) {
   status.classList.toggle("is-error", isError);
 }
 
-function waitForStep() {
+function setCaseStatus(message, isError = false) {
+  caseStatus.textContent = message;
+  caseStatus.classList.toggle("is-error", isError);
+}
+
+function waitForStep(delayControl = stepDelay) {
   return new Promise((resolve) => {
-    window.setTimeout(resolve, Number(stepDelay.value));
+    window.setTimeout(resolve, Number(delayControl.value));
   });
 }
 
@@ -56,13 +86,17 @@ function svgElement(name, attributes) {
 }
 
 function render(snapshot, focus) {
-  svg.replaceChildren();
-  count.textContent = `${snapshot.size} 个节点`;
-  emptyState.hidden = snapshot.root !== null;
+  renderTree(svg, count, emptyState, snapshot, focus);
+}
+
+function renderTree(treeSvg, treeCount, treeEmptyState, snapshot, focus) {
+  treeSvg.replaceChildren();
+  treeCount.textContent = `${snapshot.size} 个节点`;
+  treeEmptyState.hidden = snapshot.root !== null;
 
   if (!snapshot.root) {
-    svg.setAttribute("width", "0");
-    svg.setAttribute("height", "0");
+    treeSvg.setAttribute("width", "0");
+    treeSvg.setAttribute("height", "0");
     return;
   }
 
@@ -96,7 +130,7 @@ function render(snapshot, focus) {
     if (!node) return;
     for (const child of [node.left, node.right]) {
       if (!child) continue;
-      svg.append(svgElement("line", {
+      treeSvg.append(svgElement("line", {
         class: "tree-edge",
         x1: startX + node.x * 82,
         y1: 42 + node.y * 82 + radius,
@@ -123,12 +157,12 @@ function render(snapshot, focus) {
       y
     });
     label.textContent = String(node.data.key);
-    svg.append(circle, label);
+    treeSvg.append(circle, label);
   }
 
-  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-  svg.setAttribute("width", width);
-  svg.setAttribute("height", height);
+  treeSvg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  treeSvg.setAttribute("width", width);
+  treeSvg.setAttribute("height", height);
 }
 
 function describeResult(operation, value, result) {
@@ -172,13 +206,85 @@ async function submitOperation(operation) {
   }
 }
 
+function updateCaseDescription() {
+  const scenario = scenariosById.get(caseSelect.value);
+  caseDescription.textContent = scenario ? scenario.description : "请选择一个案例。";
+}
+
+async function loadScenarios() {
+  try {
+    const response = await fetch("/api/scenarios");
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "无法读取操作案例。");
+
+    caseSelect.replaceChildren();
+    let activeGroup = null;
+    let activeCategory = "";
+    for (const scenario of data.scenarios) {
+      scenariosById.set(scenario.id, scenario);
+      if (scenario.category !== activeCategory) {
+        activeCategory = scenario.category;
+        activeGroup = document.createElement("optgroup");
+        activeGroup.label = activeCategory;
+        caseSelect.append(activeGroup);
+      }
+      const option = document.createElement("option");
+      option.value = scenario.id;
+      option.textContent = scenario.title;
+      activeGroup.append(option);
+    }
+
+    if (scenariosById.size === 0) throw new Error("没有可播放的操作案例。");
+    caseSelect.disabled = false;
+    casePlayButton.disabled = false;
+    updateCaseDescription();
+  } catch (error) {
+    setCaseStatus(error.message || "无法读取操作案例。", true);
+  }
+}
+
+async function playScenario() {
+  const scenarioId = caseSelect.value;
+  casePlayButton.disabled = true;
+  caseSelect.disabled = true;
+  try {
+    const response = await fetch(`/api/scenario?id=${encodeURIComponent(scenarioId)}`, { method: "POST" });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "无法播放操作案例。");
+
+    const events = data.trace || [];
+    if (events.length === 0) {
+      renderTree(caseSvg, caseCount, caseEmptyState, data.snapshot, data.focus);
+    } else {
+      for (let index = 0; index < events.length; index += 1) {
+        const event = events[index];
+        renderTree(caseSvg, caseCount, caseEmptyState, event.snapshot, event.focus);
+        setCaseStatus(`${index + 1}/${events.length} · ${stepDescriptions[event.action](event.focus)}`);
+        if (index + 1 < events.length) await waitForStep(caseStepDelay);
+      }
+      renderTree(caseSvg, caseCount, caseEmptyState, data.snapshot, data.focus);
+    }
+    setCaseStatus(`完成：${data.title}`);
+  } catch (error) {
+    setCaseStatus(error.message || "无法连接本地服务。", true);
+  } finally {
+    casePlayButton.disabled = false;
+    caseSelect.disabled = false;
+  }
+}
+
 document.querySelectorAll("[data-operation]").forEach((button) => {
   button.addEventListener("click", () => submitOperation(button.dataset.operation));
 });
 
 document.querySelector("#clear").addEventListener("click", () => submitOperation("clear"));
+caseSelect.addEventListener("change", updateCaseDescription);
+casePlayButton.addEventListener("click", playScenario);
 stepDelay.addEventListener("input", () => {
   delayLabel.value = `${(Number(stepDelay.value) / 1000).toFixed(1)} 秒`;
+});
+caseStepDelay.addEventListener("input", () => {
+  caseDelayLabel.value = `${(Number(caseStepDelay.value) / 1000).toFixed(1)} 秒`;
 });
 input.addEventListener("keydown", (event) => {
   if (event.key === "Enter") submitOperation("insert");
@@ -191,3 +297,5 @@ fetch("/api/state")
   })
   .then((data) => render(data.snapshot, data.focus))
   .catch((error) => setStatus(error.message, true));
+
+loadScenarios();

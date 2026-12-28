@@ -170,6 +170,41 @@ h1 {
   padding: 18px;
 }
 
+.case-panel {
+  margin-top: 18px;
+}
+
+.case-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.case-select-field select {
+  width: min(390px, calc(100vw - 80px));
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid #d7dcda;
+  border-radius: 7px;
+  background: #fff;
+  color: #25292d;
+  font: inherit;
+}
+
+.case-select-field select:focus {
+  outline: 2px solid #627b7040;
+  border-color: #627b70;
+}
+
+.case-description {
+  margin: 0 0 10px;
+  color: #737a80;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
 .tree-heading {
   display: flex;
   align-items: center;
@@ -269,5 +304,10 @@ h1 {
 
   .speed-control {
     margin-left: 0;
+  }
+
+  .case-select-field,
+  .case-select-field select {
+    width: 100%;
   }
 }
