@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>红黑树演示</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="page">
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">数据结构 · 可视化</p>
+        <h1>红黑树</h1>
+      </div>
+      <span class="tree-count" id="tree-count">0 个节点</span>
+    </header>
+
+    <section class="toolbar" aria-label="树操作">
+      <label class="number-field">
+        <span>整数</span>
+        <input id="value" type="number" step="1" placeholder="输入一个整数" autocomplete="off">
+      </label>
+      <div class="actions">
+        <button class="button button-primary" data-operation="insert">插入</button>
+        <button class="button" data-operation="erase">删除</button>
+        <button class="button" data-operation="find">查找</button>
+        <button class="button button-quiet" id="clear">清空</button>
+      </div>
+      <label class="speed-control">
+        <span>步骤间隔</span>
+        <input id="step-delay" type="range" min="300" max="1500" step="100" value="800">
+        <output id="delay-label" for="step-delay">0.8 秒</output>
+      </label>
+      <p class="status" id="status" role="status" aria-live="polite">就绪</p>
+    </section>
+
+    <section class="tree-panel" aria-label="红黑树结构">
+      <div class="tree-heading">
+        <h2>当前结构</h2>
+        <span>红节点 · 黑节点</span>
+      </div>
+      <div class="tree-canvas" id="tree-canvas">
+        <svg id="tree" role="img" aria-label="红黑树结构图"></svg>
+        <p class="empty-state" id="empty-state">树为空</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
