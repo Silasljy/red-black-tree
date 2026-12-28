@@ -7,6 +7,7 @@
 #include "tree_traverse.hpp"
 #include <iterator> //使用迭代器标签，便于使用标准方法操作迭代器
 #include "vector.hpp"
+#include <cmath>
 
 namespace gyx
 {
@@ -668,7 +669,7 @@ namespace gyx
             return ret;
         }
 
-        rbt_base_node *build_tree_impl(vector<node_type *> &v, int begin_idx, int len) // 从begin开始取len个组成一棵子树，返回根节点指针
+        rbt_base_node *build_tree_impl(const vector<node_type *> &v, int begin_idx, int len, int cur_height, int max_height) // 从begin开始取len个组成一棵子树，返回根节点指针
         {
             if (len <= 0)
             {
@@ -677,36 +678,37 @@ namespace gyx
             int rht_sz = len / 2;          // 右子树规格
             int lft_sz = len - rht_sz - 1; // 左子树规格
             rbt_base_node *rt = v[begin_idx + lft_sz];
-            rt->left_ = build_tree_impl(v, begin_idx, lft_sz);
+            rt->left_ = build_tree_impl(v, begin_idx, lft_sz, cur_height + 1, max_height);
             if (rt->left_ != nil)
             {
                 rt->left_->father_ = rt;
             }
-            rt->right_ = build_tree_impl(v, begin_idx + lft_sz + 1, rht_sz);
+            rt->right_ = build_tree_impl(v, begin_idx + lft_sz + 1, rht_sz, cur_height + 1, max_height);
             if (rt->right_ != nil)
             {
                 rt->right_->father_ = rt;
             }
-            // 除了最后一层的叶子结点为红色，其余均为黑色
-            if (rt->left_ == nil && rt->right_ == nil)
+            rt->is_red = false;           // 默认染黑
+            if (cur_height == max_height) // 但是最后一层要染红
             {
                 rt->is_red = true;
-            }
-            else
-            {
-                rt->is_red = false;
             }
             return rt;
         }
 
-        template <typename InputIt>
-        void rebuild_with_node_seq(InputIt first, InputIt last) // 传入区间，从中提取值递增的node_type*，再重组成树
+        void rebuild_with_node_seq(const vector<node_type *> &v) // 传入节点数组，从中提取值递增的node_type*，再重组成树
         {
-            vector<node_type *> v(first, last);
+            if (!v.size()) // 空树
+            {
+                size_ = 0;
+                min_ = max_ = root = nil;
+                return;
+            }
+            int height = static_cast<int>(std::ceil(std::log2(v.size() + 1))); // 树有几层(1_based)
             size_ = v.size();
             min_ = v.size() ? v.front() : nil;
             max_ = v.size() ? v.back() : nil;
-            root = build_tree_impl(v, 0, v.size());
+            root = build_tree_impl(v, 0, v.size(), 1, height);
             root->is_red = false;
             root->father_ = nil;
         }
@@ -1052,8 +1054,12 @@ namespace gyx
             return erase_val(v);
         }
 
-        void merge_with(red_black_tree &other) // 与另一棵红黑树合并,要求调用者保证两棵树类型相同。对于本树中已存在的元素，不再合并，而是留在另一棵树中
+        void merge_with(red_black_tree &other) // 与另一棵红黑树合并,要求调用者保证两棵树类型相同且使用同一种比较策略。对于本树中已存在的元素，不再合并，而是留在另一棵树中
         {
+            if (this == &other) // 万万不可自合并
+            {
+                return;
+            }
             if (!other.size_) // 对方是空树，直接return
             {
                 return;
@@ -1084,8 +1090,10 @@ namespace gyx
                 }
             }
             // 现在，seq1与seq2分别为两棵树的最终元素，此时应该调用重构函数来重构这两棵树
-            rebuild_with_node_seq(seq1.begin(), seq1.end());
-            other.rebuild_with_node_seq(seq2.begin(), seq2.end());
+            vector<node_type *> v1(seq1.begin(), seq1.end());
+            vector<node_type *> v2(seq2.begin(), seq2.end()); // 使用vector便于随机访问
+            rebuild_with_node_seq(v1);
+            other.rebuild_with_node_seq(v2);
         }
     };
 
