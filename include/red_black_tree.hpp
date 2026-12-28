@@ -6,6 +6,7 @@
 #include <cstddef>
 #include "tree_traverse.hpp"
 #include <iterator> //使用迭代器标签，便于使用标准方法操作迭代器
+#include "vector.hpp"
 
 namespace gyx
 {
@@ -667,6 +668,49 @@ namespace gyx
             return ret;
         }
 
+        rbt_base_node *build_tree_impl(vector<node_type *> &v, int begin_idx, int len) // 从begin开始取len个组成一棵子树，返回根节点指针
+        {
+            if (len <= 0)
+            {
+                return nil;
+            }
+            int rht_sz = len / 2;          // 右子树规格
+            int lft_sz = len - rht_sz - 1; // 左子树规格
+            rbt_base_node *rt = v[begin_idx + lft_sz];
+            rt->left_ = build_tree_impl(v, begin_idx, lft_sz);
+            if (rt->left_ != nil)
+            {
+                rt->left_->father_ = rt;
+            }
+            rt->right_ = build_tree_impl(v, begin_idx + lft_sz + 1, rht_sz);
+            if (rt->right_ != nil)
+            {
+                rt->right_->father_ = rt;
+            }
+            // 除了最后一层的叶子结点为红色，其余均为黑色
+            if (rt->left_ == nil && rt->right_ == nil)
+            {
+                rt->is_red = true;
+            }
+            else
+            {
+                rt->is_red = false;
+            }
+            return rt;
+        }
+
+        template <typename InputIt>
+        void rebuild_with_node_seq(InputIt first, InputIt last) // 传入区间，从中提取值递增的node_type*，再重组成树
+        {
+            vector<node_type *> v(first, last);
+            size_ = v.size();
+            min_ = v.size() ? v.front() : nil;
+            max_ = v.size() ? v.back() : nil;
+            root = build_tree_impl(v, 0, v.size());
+            root->is_red = false;
+            root->father_ = nil;
+        }
+
     public:
         class const_iterator; // 前向声明
         class iterator        // 迭代器
@@ -1006,6 +1050,42 @@ namespace gyx
         size_type erase(const K &v) // 按值删除，返回删掉的个数(0/1)
         {
             return erase_val(v);
+        }
+
+        void merge_with(red_black_tree &other) // 与另一棵红黑树合并,要求调用者保证两棵树类型相同。对于本树中已存在的元素，不再合并，而是留在另一棵树中
+        {
+            if (!other.size_) // 对方是空树，直接return
+            {
+                return;
+            }
+            list<node_type *> seq1; // 当前树的递增序列
+            list<node_type *> seq2; // 对方的递增序列
+            in_order_impl_iter(root, [&seq1](rbt_base_node *nd) -> void
+                               { seq1.push_back(static_cast<node_type *>(nd)); }, nil);
+            in_order_impl_iter(other.root, [&seq2](rbt_base_node *nd) -> void
+                               { seq2.push_back(static_cast<node_type *>(nd)); }, other.nil);
+
+            auto cur1 = seq1.begin();
+            auto cur2 = seq2.begin();
+            while (cur2 != seq2.end())
+            {
+                if (cur1 == seq1.end() || cmp((*cur2)->val, (*cur1)->val)) // 将序列2当前值插入
+                {
+                    cur1 = seq1.insert(cur1, *cur2);
+                    cur2 = seq2.erase(cur2);
+                }
+                else if (cmp((*cur1)->val, (*cur2)->val)) // 移动cur1寻找合适位置
+                {
+                    ++cur1;
+                }
+                else // 相同值，应保留在序列2
+                {
+                    ++cur2;
+                }
+            }
+            // 现在，seq1与seq2分别为两棵树的最终元素，此时应该调用重构函数来重构这两棵树
+            rebuild_with_node_seq(seq1.begin(), seq1.end());
+            other.rebuild_with_node_seq(seq2.begin(), seq2.end());
         }
     };
 
