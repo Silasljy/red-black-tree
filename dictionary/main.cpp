@@ -1,9 +1,71 @@
 #include "Dictionary.h"
-#include <iostream>
 #include <cstring>
+#include <iostream>
+#include <string>
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <unistd.h>
+#endif
+
 using namespace std;
 
-void showMenu()
+bool enableUtf8Console()
+{
+#ifdef _WIN32
+    const HANDLE inputHandle = GetStdHandle(STD_INPUT_HANDLE);
+    const HANDLE outputHandle = GetStdHandle(STD_OUTPUT_HANDLE);
+    DWORD mode = 0;
+
+    if (inputHandle != INVALID_HANDLE_VALUE && GetConsoleMode(inputHandle, &mode) &&
+        !SetConsoleCP(CP_UTF8))
+        return false;
+    if (outputHandle != INVALID_HANDLE_VALUE && GetConsoleMode(outputHandle, &mode) &&
+        !SetConsoleOutputCP(CP_UTF8))
+        return false;
+#endif
+    return true;
+}
+
+bool isInteractiveTerminal()
+{
+#ifdef _WIN32
+    DWORD mode = 0;
+    return GetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), &mode) &&
+           GetConsoleMode(GetStdHandle(STD_OUTPUT_HANDLE), &mode);
+#else
+    return isatty(STDIN_FILENO) && isatty(STDOUT_FILENO);
+#endif
+}
+
+bool clearConsole()
+{
+#ifdef _WIN32
+    const HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
+    CONSOLE_SCREEN_BUFFER_INFO info;
+    if (output == INVALID_HANDLE_VALUE || !GetConsoleScreenBufferInfo(output, &info))
+        return false;
+
+    const COORD home = {0, 0};
+    const DWORD cellCount = static_cast<DWORD>(info.dwSize.X) * info.dwSize.Y;
+    DWORD written = 0;
+    if (!FillConsoleOutputCharacterW(output, L' ', cellCount, home, &written) ||
+        !FillConsoleOutputAttribute(output, info.wAttributes, cellCount, home, &written) ||
+        !SetConsoleCursorPosition(output, home))
+        return false;
+    return true;
+#else
+    cout << "\x1b[2J\x1b[H";
+    cout.flush();
+    return static_cast<bool>(cout);
+#endif
+}
+
+void showMenu(const string &status)
 {
     cout << "        英汉词典系统\n"
          << "       English Dictionary\n"
@@ -18,10 +80,13 @@ void showMenu()
          << "7. 保存词典\n"
          << "8. 合并词典\n"
          << "0. 退出系统\n"
-         << "==============================\n"
-         << "请输入您的选择：";
+         << "==============================\n";
+    if (!status.empty())
+        cout << status << '\n';
+    cout << "请输入您的选择：";
 }
-bool readText(char *buffer, streamsize size)
+
+bool readText(char *buffer, streamsize size, string &status)
 {
     if (!cin.getline(buffer, size))
     {
@@ -29,30 +94,41 @@ bool readText(char *buffer, streamsize size)
         {
             cin.clear();
             cin.ignore(10000, '\n');
-            cout << "输入过长，请重试。\n";
+            status = "输入过长，请重试。";
         }
         return false;
     }
     if (strspn(buffer, " \t") == strlen(buffer))
     {
-        cout << "输入不能为空。\n";
+        status = "输入不能为空。";
         return false;
     }
+    status.clear();
     return true;
 }
 
 int main()
 {
+    if (!enableUtf8Console())
+    {
+        cerr << "Unable to configure the console for UTF-8.\n";
+        return 1;
+    }
+
     Dictionary dict;
     int choice;
     Word word;
     Meaning meaning;
+    string status;
+    const bool interactive = isInteractiveTerminal();
 
     while (true)
     {
-        showMenu();
+        if (interactive && !clearConsole())
+            status = "终端刷新失败，继续显示菜单。";
+        showMenu(status);
         char input[32];
-        if (!readText(input, sizeof(input)))
+        if (!readText(input, sizeof(input), status))
         {
             if (cin.eof())
                 return 0;
@@ -60,7 +136,7 @@ int main()
         }
         if (input[1] != '\0' || input[0] < '0' || input[0] > '8')
         {
-            cout << "无效选项，请重新输入。\n";
+            status = "无效选项，请重新输入。";
             continue;
         }
         choice = input[0] - '0';
@@ -68,73 +144,82 @@ int main()
         {
         case 1:
             cout << "请输入要添加的英文单词：";
-            if (!readText(word.text, sizeof(word.text)))
+            if (!readText(word.text, sizeof(word.text), status))
                 break;
             cout << "请输入中文释义：";
-            if (!readText(meaning.text, sizeof(meaning.text)))
+            if (!readText(meaning.text, sizeof(meaning.text), status))
                 break;
-            cout << (dict.addWord(word, meaning) ? "添加成功。\n" : "单词已存在。\n");
+            status = dict.addWord(word, meaning) ? "添加成功。" : "单词已存在。";
             break;
         case 2:
             cout << "请输入要删除的英文单词：";
-            if (!readText(word.text, sizeof(word.text)))
+            if (!readText(word.text, sizeof(word.text), status))
                 break;
-            cout << (dict.deleteWord(word) ? "删除成功。\n" : "单词不存在。\n");
+            status = dict.deleteWord(word) ? "删除成功。" : "单词不存在。";
             break;
         case 3:
             cout << "请输入要查询的英文单词：";
-            if (!readText(word.text, sizeof(word.text)))
+            if (!readText(word.text, sizeof(word.text), status))
                 break;
-            cout << (dict.searchWord(word, meaning) ? meaning.text : "单词不存在。") << '\n';
+            status = dict.searchWord(word, meaning)
+                         ? string("查询结果：") + meaning.text
+                         : "单词不存在。";
             break;
         case 4:
             cout << "请输入要修改的英文单词：";
-            if (!readText(word.text, sizeof(word.text)))
+            if (!readText(word.text, sizeof(word.text), status))
                 break;
             if (!dict.searchWord(word, meaning))
             {
-                cout << "单词不存在。\n";
+                status = "单词不存在。";
                 break;
             }
             cout << "当前释义：" << meaning.text << '\n';
             cout << "请输入新的中文释义：";
-            if (!readText(meaning.text, sizeof(meaning.text)))
+            if (!readText(meaning.text, sizeof(meaning.text), status))
                 break;
-            cout << (dict.updateWord(word, meaning) ? "修改成功。\n" : "单词不存在。\n");
+            status = dict.updateWord(word, meaning) ? "修改成功。" : "单词不存在。";
             break;
         case 5:
             dict.showWords();
             cout << "词条总数：" << dict.getSize() << '\n';
+            status = "展示完成。";
+            if (interactive)
+            {
+                cout << "\n按回车返回主菜单...";
+                string pause;
+                if (!getline(cin, pause))
+                    return 0;
+            }
             break;
         case 6:
-            cout << (dict.loadFile("dictionary.txt") ? "导入成功！\n" : "导入失败！\n");
+            status = dict.loadFile("dictionary.txt") ? "导入成功！" : "导入失败！";
             break;
         case 7:
             if (dict.getSize() == 0)
             {
                 cout << "当前词典为空，是否要继续保存？（y/n）:";
-                if (!readText(input, sizeof(input)))
+                if (!readText(input, sizeof(input), status))
                     break;
                 if (input[1] != '\0' || (input[0] != 'y' && input[0] != 'Y'))
                 {
-                    cout << "已取消保存。\n";
+                    status = "已取消保存。";
                     break;
                 }
             }
-            cout << (dict.saveFile("dictionary.txt") ? "保存成功！\n" : "保存失败！\n");
+            status = dict.saveFile("dictionary.txt") ? "保存成功！" : "保存失败！";
             break;
         case 8:
         {
             Dictionary other;
             if (!other.loadFile("other.txt"))
             {
-                cout << "导入失败！\n";
+                status = "导入失败！";
                 break;
             }
-            cout << "导入成功！\n";
             dict.mergeDictionary(other);
-            cout << "第一词典词条总数：" << dict.getSize() << '\n';
-            cout << "第二词典词条总数变为：" << other.getSize() << '\n';
+            status = "合并完成；第一词典词条总数：" + to_string(dict.getSize()) +
+                     "，第二词典词条总数：" + to_string(other.getSize());
         }
         break;
         case 0:
