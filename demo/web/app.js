@@ -136,9 +136,9 @@ function renderTree(treeSvg, treeCount, treeEmptyState, snapshot, focus) {
       treeSvg.append(svgElement("line", {
         class: "tree-edge",
         x1: startX + node.x * 82,
-        y1: 42 + node.y * 82 + radius,
+        y1: 42 + node.y * 82,
         x2: startX + child.x * 82,
-        y2: 42 + child.y * 82 - radius
+        y2: 42 + child.y * 82
       }));
       drawEdges(child);
     }
