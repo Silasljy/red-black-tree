@@ -87,7 +87,10 @@ namespace
             json += "{\"id\":\"" + std::string(scenario.id) +
                     "\",\"category\":\"" + scenario.category +
                     "\",\"title\":\"" + scenario.title +
-                    "\",\"description\":\"" + scenario.description + "\"}";
+                    "\",\"description\":\"" + scenario.description +
+                    "\",\"operation\":\"" +
+                    (scenario.operation == gyx_demo::scenario_operation::insert ? "insert" : "erase") +
+                    "\",\"value\":" + std::to_string(scenario.value) + "}";
         }
         json += "]}";
         return json;
@@ -161,6 +164,7 @@ int main()
                     {
                         scenario_tree.insert(value);
                     }
+                    const std::string initial_snapshot = gyx_demo::tree_snapshot_json(scenario_tree);
 
                     std::string trace_events;
                     scenario_tree.set_trace_callback([&trace_events](const gyx::red_black_tree<int> &observed,
@@ -186,7 +190,11 @@ int main()
                     const std::string body =
                         "{\"title\":\"" + std::string(scenario->title) +
                         "\",\"description\":\"" + scenario->description +
-                        "\",\"trace\":[" + trace_events +
+                        "\",\"operation\":\"" +
+                        (scenario->operation == gyx_demo::scenario_operation::insert ? "insert" : "erase") +
+                        "\",\"value\":" + std::to_string(scenario->value) +
+                        ",\"initialSnapshot\":" + initial_snapshot +
+                        ",\"trace\":[" + trace_events +
                         "],\"snapshot\":" + gyx_demo::tree_snapshot_json(scenario_tree) +
                         ",\"focus\":" + focus + "}";
                     set_json(response, body);

@@ -10,36 +10,34 @@
 <body>
   <main class="page">
     <header class="page-header">
-      <div>
-        <p class="eyebrow">数据结构 · 可视化</p>
-        <h1>红黑树</h1>
-      </div>
+      <h1>红黑树</h1>
       <span class="tree-count" id="tree-count">0 个节点</span>
     </header>
 
     <section class="toolbar" aria-label="树操作">
-      <label class="number-field">
-        <span>整数</span>
-        <input id="value" type="number" step="1" placeholder="输入一个整数" autocomplete="off">
-      </label>
-      <div class="actions">
-        <button class="button button-primary" data-operation="insert">插入</button>
-        <button class="button" data-operation="erase">删除</button>
-        <button class="button" data-operation="find">查找</button>
-        <button class="button button-quiet" id="clear">清空</button>
+      <div class="operation-controls">
+        <label class="number-field">
+          <span>整数</span>
+          <input id="value" type="number" step="1" placeholder="输入一个整数" autocomplete="off">
+        </label>
+        <div class="actions">
+          <button class="button button-primary" data-operation="insert">插入</button>
+          <button class="button" data-operation="erase">删除</button>
+          <button class="button" data-operation="find">查找</button>
+          <button class="button button-quiet" id="clear">清空</button>
+        </div>
+        <label class="speed-control">
+          <span>步骤间隔</span>
+          <input id="step-delay" type="range" min="300" max="1500" step="100" value="800">
+          <output id="delay-label" for="step-delay">0.8 秒</output>
+        </label>
       </div>
-      <label class="speed-control">
-        <span>步骤间隔</span>
-        <input id="step-delay" type="range" min="300" max="1500" step="100" value="800">
-        <output id="delay-label" for="step-delay">0.8 秒</output>
-      </label>
       <p class="status" id="status" role="status" aria-live="polite">就绪</p>
     </section>
 
     <section class="tree-panel" aria-label="红黑树结构">
       <div class="tree-heading">
         <h2>当前结构</h2>
-        <span>红节点 · 黑节点</span>
       </div>
       <div class="tree-canvas" id="tree-canvas">
         <svg id="tree" role="img" aria-label="红黑树结构图"></svg>
@@ -50,11 +48,10 @@
     <section class="tree-panel case-panel" aria-label="红黑树操作案例">
       <div class="tree-heading">
         <h2>操作案例</h2>
-        <span id="case-tree-count">独立示例树</span>
+        <span id="case-tree-count">0 个节点</span>
       </div>
       <div class="case-controls">
         <label class="number-field case-select-field">
-          <span>案例</span>
           <select id="case-select" disabled>
             <option>正在加载案例…</option>
           </select>
@@ -66,11 +63,12 @@
           <output id="case-delay-label" for="case-step-delay">2.5 秒</output>
         </label>
       </div>
-      <p class="case-description" id="case-description">请选择一个案例。</p>
+      <p class="case-action" id="case-action"></p>
+      <p class="case-description" id="case-description"></p>
       <p class="status" id="case-status" role="status" aria-live="polite">就绪</p>
       <div class="tree-canvas" id="case-tree-canvas">
         <svg id="case-tree" role="img" aria-label="操作案例红黑树结构图"></svg>
-        <p class="empty-state" id="case-empty-state">选择案例后播放</p>
+        <p class="empty-state" id="case-empty-state">正在加载案例…</p>
       </div>
     </section>
   </main>

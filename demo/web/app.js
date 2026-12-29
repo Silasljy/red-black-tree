@@ -7,6 +7,7 @@ const stepDelay = document.querySelector("#step-delay");
 const delayLabel = document.querySelector("#delay-label");
 const caseSelect = document.querySelector("#case-select");
 const casePlayButton = document.querySelector("#play-case");
+const caseAction = document.querySelector("#case-action");
 const caseDescription = document.querySelector("#case-description");
 const caseStatus = document.querySelector("#case-status");
 const caseSvg = document.querySelector("#case-tree");
@@ -16,6 +17,8 @@ const caseStepDelay = document.querySelector("#case-step-delay");
 const caseDelayLabel = document.querySelector("#case-delay-label");
 const svgNamespace = "http://www.w3.org/2000/svg";
 const scenariosById = new Map();
+let loadedScenario = null;
+let scenarioRequestId = 0;
 
 const stepDescriptions = {
   visit: (focus) => `查找经过 ${focus}`,
@@ -190,6 +193,7 @@ async function submitOperation(operation) {
       return;
     }
     params.set("value", String(value));
+    input.value = "";
   }
 
   const buttons = [...document.querySelectorAll("button")];
@@ -208,7 +212,43 @@ async function submitOperation(operation) {
 
 function updateCaseDescription() {
   const scenario = scenariosById.get(caseSelect.value);
-  caseDescription.textContent = scenario ? scenario.description : "请选择一个案例。";
+  if (!scenario) {
+    caseAction.textContent = "";
+    caseDescription.textContent = "";
+    return;
+  }
+  const action = scenario.operation === "insert" ? "插入" : "删除";
+  caseAction.textContent = `初始树上将${action} ${scenario.value}`;
+  caseDescription.textContent = scenario.description;
+}
+
+async function loadScenarioPreview() {
+  const scenarioId = caseSelect.value;
+  const requestId = ++scenarioRequestId;
+  loadedScenario = null;
+  casePlayButton.disabled = true;
+  updateCaseDescription();
+  renderTree(caseSvg, caseCount, caseEmptyState, { size: 0, root: null }, null);
+  setCaseStatus("加载初始树…");
+
+  try {
+    const response = await fetch(`/api/scenario?id=${encodeURIComponent(scenarioId)}`, { method: "POST" });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "无法读取案例初始树。");
+    if (requestId !== scenarioRequestId) return;
+
+    loadedScenario = { id: scenarioId, data };
+    renderTree(caseSvg, caseCount, caseEmptyState, data.initialSnapshot, null);
+    setCaseStatus("");
+  } catch (error) {
+    if (requestId === scenarioRequestId) {
+      setCaseStatus(error.message || "无法读取案例初始树。", true);
+    }
+  } finally {
+    if (requestId === scenarioRequestId) {
+      casePlayButton.disabled = false;
+    }
+  }
 }
 
 async function loadScenarios() {
@@ -236,8 +276,7 @@ async function loadScenarios() {
 
     if (scenariosById.size === 0) throw new Error("没有可播放的操作案例。");
     caseSelect.disabled = false;
-    casePlayButton.disabled = false;
-    updateCaseDescription();
+    await loadScenarioPreview();
   } catch (error) {
     setCaseStatus(error.message || "无法读取操作案例。", true);
   }
@@ -245,12 +284,14 @@ async function loadScenarios() {
 
 async function playScenario() {
   const scenarioId = caseSelect.value;
+  if (!loadedScenario || loadedScenario.id !== scenarioId) {
+    await loadScenarioPreview();
+    if (!loadedScenario || loadedScenario.id !== scenarioId) return;
+  }
   casePlayButton.disabled = true;
   caseSelect.disabled = true;
   try {
-    const response = await fetch(`/api/scenario?id=${encodeURIComponent(scenarioId)}`, { method: "POST" });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "无法播放操作案例。");
+    const data = loadedScenario.data;
 
     const events = data.trace || [];
     if (events.length === 0) {
@@ -278,7 +319,7 @@ document.querySelectorAll("[data-operation]").forEach((button) => {
 });
 
 document.querySelector("#clear").addEventListener("click", () => submitOperation("clear"));
-caseSelect.addEventListener("change", updateCaseDescription);
+caseSelect.addEventListener("change", loadScenarioPreview);
 casePlayButton.addEventListener("click", playScenario);
 stepDelay.addEventListener("input", () => {
   delayLabel.value = `${(Number(stepDelay.value) / 1000).toFixed(1)} 秒`;
